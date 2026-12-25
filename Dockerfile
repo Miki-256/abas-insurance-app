@@ -1,6 +1,5 @@
 FROM node:24-bookworm-slim
 
-ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV CHROME_PATH=/usr/bin/chromium
 ENV HOSTNAME=0.0.0.0
@@ -18,11 +17,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --include=dev
 
 COPY . .
 
 RUN mkdir -p /app/data /app/public/uploads && npm run build
+
+ENV NODE_ENV=production
 
 EXPOSE 3000
 
