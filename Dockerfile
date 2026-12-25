@@ -1,13 +1,13 @@
 FROM node:24-bookworm-slim
 
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV CHROME_PATH=/usr/bin/chromium
+ENV WEASYPRINT_PATH=/usr/bin/weasyprint
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 
-# Install Chromium + Arabic & Latin fonts for crisp bilingual 2-page PDF generation
+# Install WeasyPrint (~35MB RAM, fast native Pango/HarfBuzz Arabic RTL) + Arabic & Latin fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    chromium \
+    weasyprint \
     fonts-noto-core \
     fonts-dejavu-core \
     fonts-liberation \

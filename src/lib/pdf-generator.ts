@@ -39,6 +39,31 @@ function resolveImageToDataUrl(urlOrPath: string, fallbackPublicPath: string): s
   return `data:${mime};base64,${b64}`;
 }
 
+function findWeasyPrintBin(): string | null {
+  const candidates = [
+    process.env.WEASYPRINT_PATH,
+    "/usr/bin/weasyprint",
+    "/usr/local/bin/weasyprint",
+  ].filter((c): c is string => Boolean(c));
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
+function findChromeBin(): string | null {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].filter((c): c is string => Boolean(c));
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
 export async function generateCertificatePdf(
   cert: Certificate,
   brand: BrandSettings,
@@ -72,18 +97,28 @@ export async function generateCertificatePdf(
   fs.mkdirSync(tmpDir, { recursive: true });
   const htmlPath = path.join(tmpDir, "certificate.html");
   const pdfPath = path.join(tmpDir, "certificate.pdf");
-  const profileDir = path.join(tmpDir, "chrome-profile");
 
   try {
     fs.writeFileSync(htmlPath, html, "utf-8");
 
-    const candidates = [
-      process.env.CHROME_PATH,
-      "/usr/bin/google-chrome",
-      "/usr/bin/chromium",
-      "/usr/bin/chromium-browser",
-    ].filter((c): c is string => Boolean(c));
-    const chromeBin = candidates.find((c) => fs.existsSync(c)) || "chromium";
+    const weasyBin = findWeasyPrintBin();
+    if (weasyBin) {
+      const { stderr } = await execFileAsync(
+        weasyBin,
+        [htmlPath, pdfPath],
+        { timeout: 30000, maxBuffer: 10 * 1024 * 1024 }
+      );
+      if (!fs.existsSync(pdfPath) || fs.statSync(pdfPath).size === 0) {
+        throw new Error(`WeasyPrint finished without producing PDF output. ${stderr || ""}`.trim());
+      }
+      return fs.readFileSync(pdfPath);
+    }
+
+    // Fallback to Chromium only when WeasyPrint is not installed (e.g., local dev box)
+    const chromeBin = findChromeBin();
+    if (!chromeBin) {
+      throw new Error("Neither WeasyPrint nor Chromium is installed on this server.");
+    }
 
     await execFileAsync(
       chromeBin,
@@ -100,7 +135,7 @@ export async function generateCertificatePdf(
       { timeout: 30000, maxBuffer: 10 * 1024 * 1024 }
     );
 
-    if (!fs.existsSync(pdfPath)) {
+    if (!fs.existsSync(pdfPath) || fs.statSync(pdfPath).size === 0) {
       throw new Error("Chrome finished without producing PDF output.");
     }
     return fs.readFileSync(pdfPath);

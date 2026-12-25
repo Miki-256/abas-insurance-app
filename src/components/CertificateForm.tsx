@@ -100,6 +100,7 @@ export function CertificateForm({
   const [bulkText, setBulkText] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pdfStep, setPdfStep] = useState<"" | "saving" | "generating">("");
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -187,6 +188,7 @@ export function CertificateForm({
       return;
     }
     setSaving(true);
+    setPdfStep("saving");
     setError(null);
     setSavedNotice(null);
 
@@ -240,7 +242,25 @@ export function CertificateForm({
       const saved: Certificate = await res.json();
 
       if (downloadPdfAfter) {
-        window.open(`/api/certificates/${saved.id}/pdf`, "_blank");
+        setPdfStep("generating");
+        const pdfRes = await fetch(`/api/certificates/${saved.id}/pdf`);
+        if (!pdfRes.ok) {
+          const pdfErr = await pdfRes.json().catch(() => ({}));
+          throw new Error(
+            pdfErr.error || `Certificate saved, but PDF generation failed (HTTP ${pdfRes.status}).`
+          );
+        }
+        const blob = await pdfRes.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const safeName = saved.policyNo.replace(/[^A-Za-z0-9_-]+/g, "-");
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = `Abas-Certificate-${safeName}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
+        await new Promise((r) => setTimeout(r, 250));
       }
 
       if (mode === "create") {
@@ -255,6 +275,7 @@ export function CertificateForm({
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setSaving(false);
+      setPdfStep("");
     }
   }
 
@@ -310,7 +331,7 @@ export function CertificateForm({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D7C86] hover:bg-[#0B2545] text-white text-sm font-semibold cursor-pointer transition-colors shadow-sm disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
-            Save &amp; Download 2-Page PDF
+            {pdfStep === "generating" ? "Generating PDF..." : pdfStep === "saving" ? "Saving..." : "Save & Download 2-Page PDF"}
           </button>
         </div>
       </div>
