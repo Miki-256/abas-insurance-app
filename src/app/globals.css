@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --brand-navy: #0B2545;
+  --brand-navy-deep: #07192F;
+  --brand-teal: #0D7C86;
+  --brand-teal-light: #139AA6;
+  --brand-ice: #F4F7FA;
+  --brand-border: #E2E8F0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter", "Noto Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #0F172A;
+  background: #FFFFFF;
+}
+
+.font-arabic {
+  font-family: "Cairo", "Noto Sans Arabic", "DejaVu Sans", sans-serif;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+}
