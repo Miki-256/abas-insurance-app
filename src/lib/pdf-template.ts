@@ -418,6 +418,7 @@ export function buildCertificateHtml(
   }
   table.emp-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     border: 1.3pt solid #000000;
     font-size: ${empFontSize};
@@ -437,11 +438,11 @@ export function buildCertificateHtml(
     vertical-align: middle;
     line-height: 1.3;
   }
-  .emp-sl { width: 14mm; text-align: center; }
-  .emp-name { width: 62mm; }
-  .emp-cat { width: 41mm; }
-  .emp-desig { width: 46mm; }
-  .emp-sal { width: 26mm; text-align: right; }
+  .emp-sl { width: 8%; text-align: center; }
+  .emp-name { width: 32%; word-wrap: break-word; }
+  .emp-cat { width: 22%; word-wrap: break-word; }
+  .emp-desig { width: 23%; word-wrap: break-word; }
+  .emp-sal { width: 15%; text-align: right; white-space: nowrap; }
 
   .verify-block {
     margin-top: 6mm;
